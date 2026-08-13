@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Simulador: Anatomía del Espectro RF</title>
+    <style>
+        :root {
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #263449;
+            --bg-input: #0f172a;
+            --border-color: #334155;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --accent-cyan: #22d3ee;
+            --accent-lime: #a3e635;
+            --accent-amber: #fbbf24;
+            --accent-red: #ef4444;
+            --accent-green: #10b981;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            --radius: 12px;
+            --radius-btn: 12px;
+            --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --font-mono: 'Cascadia Code', 'Fira Code', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 16px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 0.75rem;
+            line-height: 1.5;
+            background-image: radial-gradient(circle at 10% 20%, rgba(34, 211, 238, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(163, 230, 53, 0.05) 0%, transparent 40%);
+        }
+
+        #app {
+            width: 100%;
+            max-width: 520px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .pantalla {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            width: 100%;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .oculto {
+            display: none !important;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Tarjetas */
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+            transition: border-color 0.2s;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .card-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .badge {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--accent-lime);
+            white-space: nowrap;
+        }
+
+        /* Barra de progreso */
+        .progress-container {
+            width: 100%;
+            background-color: var(--bg-input);
+            border-radius: 20px;
+            height: 0.6rem;
+            overflow: hidden;
+            margin: 0.5rem 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-lime));
+            border-radius: 20px;
+            transition: width 0.4s ease;
+            width: 0%;
+        }
+
+        /* Temporizador */
+        .timer-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: var(--font-mono);
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            background-color: var(--bg-input);
+            border-radius: 20px;
+            padding: 0.25rem 0.75rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .timer-icon {
+            font-size: 1.2rem;
+        }
+
+        .timer-warning {
+            color: var(--accent-amber) !important;
+            animation: pulse 1s infinite;
+        }
+
+        .timer-danger {
+            color: var(--accent-red) !important;
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        /* Preguntas */
+        .pregunta {
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background-color: var(--bg-input);
+            border-radius: var(--radius);
+            border-left: 4px solid var(--accent-cyan);
+        }
+
+        .pregunta-enunciado {
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            color: var(--text-primary);
+        }
+
+        .opciones {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .opcion {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.65rem 0.85rem;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-btn);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: 48px;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .opcion:active {
+            transform: scale(0.98);
+            background-color: var(--bg-card-hover);
+            border-color: var(--accent-cyan);
+        }
+
+        .opcion input[type="radio"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border-color);
+            border-radius: 50%;
+            margin: 0;
+            position: relative;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .opcion input[type="radio"]:checked {
+            border-color: var(--accent-cyan);
+            background-color: var(--accent-cyan);
+            box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.2);
+        }
+
+        .opcion input[type="radio"]:checked::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 6px;
+            height: 6px;
+            background-color: var(--bg-body);
+            border-radius: 50%;
+        }
+
+        .opcion-texto {
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        .opcion.correcta {
+            border-color: var(--accent-green);
+            background-color: rgba(16, 185, 129, 0.1);
+        }
+
+        .opcion.incorrecta {
+            border-color: var(--accent-red);
+            background-color: rgba(239, 68, 68, 0.1);
+        }
+
+        .opcion.disabled {
+            pointer-events: none;
+            opacity: 0.85;
+        }
+
+        .retro-icon {
+            font-size: 1.2rem;
+            margin-left: auto;
+        }
+
+        /* Botones */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background-color: var(--accent-cyan);
+            color: #0f172a;
+            border: none;
+            border-radius: var(--radius-btn);
+            padding: 0.9rem 1.5rem;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: 52px;
+            width: 100%;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 12px rgba(34, 211, 238, 0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+            box-shadow: 0 2px 6px rgba(34, 211, 238, 0.2);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-card);
+            color: var(--accent-cyan);
+            border: 2px solid var(--accent-cyan);
+            box-shadow: none;
+        }
+
+        .btn-secondary:active {
+            background-color: var(--bg-card-hover);
+        }
+
+        .btn-success {
+            background-color: var(--accent-green);
+            color: #0f172a;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-danger {
+            background-color: var(--accent-red);
+            color: white;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        /* Retroalimentación */
+        .retro-item {
+            padding: 1rem;
+            border-radius: var(--radius);
+            margin-bottom: 1rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .retro-item.correcta {
+            border-color: var(--accent-green);
+            background-color: rgba(16, 185, 129, 0.08);
+        }
+
+        .retro-item.incorrecta {
+            border-color: var(--accent-red);
+            background-color: rgba(239, 68, 68, 0.08);
+        }
+
+        .retro-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .retro-explicacion {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            padding-left: 0.5rem;
+            border-left: 3px solid var(--border-color);
+            margin-top: 0.5rem;
+        }
+
+        .score-posta {
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin: 0.75rem 0;
+        }
+
+        /* Pantalla inicio */
+        .logo-simulador {
+            text-align: center;
+            padding: 1rem 0;
+        }
+
+        .logo-simulador h1 {
+            font-size: 1.8rem;
+            color: var(--accent-cyan);
+            letter-spacing: 1px;
+            text-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
+        }
+
+        .logo-simulador p {
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .instrucciones {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .instrucciones li {
+            list-style: none;
+            display: flex;
+            gap: 0.5rem;
+            align-items: flex-start;
+        }
+
+        .instrucciones li::before {
+            content: '▸';
+            color: var(--accent-cyan);
+            font-weight: bold;
+        }
+
+        /* Resumen final */
+        .resumen-total {
+            text-align: center;
+            padding: 1.5rem 0;
+        }
+
+        .resumen-total .puntaje {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--accent-lime);
+            line-height: 1;
+        }
+
+        .resumen-total .porcentaje {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+        }
+
+        .desglose {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .desglose-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.6rem 0.8rem;
+            background-color: var(--bg-input);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .desglose-nombre {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .desglose-puntaje {
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            font-weight: 700;
+        }
+
+        /* Responsive */
+        @media (max-width: 380px) {
+            html {
+                font-size: 14px;
+            }
+            .card {
+                padding: 0.9rem;
+            }
+            .btn {
+                padding: 0.8rem 1rem;
+                font-size: 0.95rem;
+                min-height: 48px;
+            }
+            .timer-container {
+                font-size: 1.1rem;
+                padding: 0.2rem 0.5rem;
+            }
+        }
+
+        @media (min-width: 600px) {
+            body {
+                padding: 1.5rem;
+            }
+            #app {
+                max-width: 560px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- PANTALLA DE INICIO -->
+        <div id="pantalla-inicio" class="pantalla">
+            <div class="card">
+                <div class="logo-simulador">
+                    <h1>📡 RF Spectrum Lab</h1>
+                    <p>Simulador de Anatomía del Espectro RF — Material N°14</p>
+                </div>
+                <div class="card-header">
+                    <span class="card-title">📋 Instrucciones</span>
+                    <span class="badge">5 Postas · 10 Preguntas</span>
+                </div>
+                <ul class="instrucciones">
+                    <li>Resuelve cada posta en orden secuencial. No podrás saltar etapas.</li>
+                    <li>Cada posta tiene 180 segundos. Al agotarse, se autovalida con lo marcado.</li>
+                    <li>Al validar, las respuestas quedan selladas y verás la retroalimentación técnica.</li>
+                    <li>Al final obtendrás tu puntaje total (máx. 10/10) y desglose por etapa.</li>
+                </ul>
+                <button id="btn-comenzar" class="btn" style="margin-top: 1rem;">
+                    🚀 Comenzar Simulación
+                </button>
+            </div>
+            <div class="card" style="text-align: center; font-size: 0.85rem; color: var(--text-secondary);">
+                <span>⚡ Modo Dark · Diseño Mobile-First · 100% Offline</span>
+            </div>
+        </div>
+
+        <!-- PANTALLA SIMULADOR -->
+        <div id="pantalla-simulador" class="pantalla oculto">
+            <header class="card" style="padding: 0.85rem 1rem;">
+                <div class="card-header" style="margin-bottom: 0.5rem;">
+                    <span class="card-title" id="titulo-posta">Posta 1</span>
+                    <div class="timer-container" id="timer-display">
+                        <span class="timer-icon">⏱️</span>
+                        <span id="timer-value">03:00</span>
+                    </div>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="progress-bar" style="width: 0%;"></div>
+                </div>
+            </header>
+
+            <main id="contenido-posta" class="card">
+                <!-- Aquí se renderiza el contenido de la posta -->
+            </main>
+
+            <footer id="footer-acciones" style="display: flex; gap: 0.75rem; flex-direction: column;">
+                <button id="btn-validar" class="btn btn-success">✅ Validar Posta</button>
+            </footer>
+        </div>
+
+        <!-- PANTALLA RESUMEN -->
+        <div id="pantalla-resumen" class="pantalla oculto">
+            <div class="card">
+                <div class="resumen-total">
+                    <h2 style="color: var(--accent-cyan); margin-bottom: 0.5rem;">🏁 Simulación Completada</h2>
+                    <div class="puntaje" id="puntaje-total">0/10</div>
+                    <div class="porcentaje" id="porcentaje-total">0% de logro</div>
+                </div>
+                <div class="desglose" id="desglose-posta">
+                    <!-- Se genera dinámicamente -->
+                </div>
+                <button id="btn-reiniciar" class="btn" style="margin-top: 1.25rem;">
+                    🔄 Reiniciar Práctica
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ===================== DATOS DE LAS POSTAS =====================
+            const POSTAS = [{
+                titulo: 'Posta 1: Regla de Oro de RF y VHF/UHF',
+                descripcion: 'Conceptos fundamentales de relación frecuencia-longitud de onda y banda VHF/UHF.',
+                preguntas: [{
+                    enunciado: '¿Cuál es la relación entre la frecuencia y la longitud de onda en RF?',
+                    opciones: [
+                        'Directa: a mayor frecuencia, mayor longitud de onda',
+                        'Inversa: a mayor frecuencia, menor longitud de onda',
+                        'No existe relación entre ambas',
+                        'Depende de la amplitud de la señal'
+                    ],
+                    correcta: 1,
+                    explicacion: 'La relación es inversa (λ = c/f). A mayor frecuencia, la longitud de onda disminuye, lo que permite miniaturizar componentes como antenas y filtros.'
+                }, {
+                    enunciado: '¿Qué banda abarca de 30 MHz a 1 GHz y se caracteriza por propagación con difracción y reflexión ionosférica?',
+                    opciones: [
+                        'HF (3-30 MHz)',
+                        'VHF/UHF (30 MHz - 1 GHz)',
+                        'SHF (3-30 GHz)',
+                        'EHF (30-300 GHz)'
+                    ],
+                    correcta: 1,
+                    explicacion: 'VHF/UHF (30 MHz - 1 GHz) se propaga por difracción y reflexión ionosférica, requiriendo torres de gran altura. Fabricantes como Jampro, Dielectric y RFS son referentes en antenas de radiodifusión.'
+                }]
+            }, {
+                titulo: 'Posta 2: Banda 2.4 GHz ISM',
+                descripcion: 'Características de la banda ISM de 2.4 GHz para Wi-Fi y alimentación PoE.',
+                preguntas: [{
+                    enunciado: '¿Cuál es una característica principal de la banda de 2.4 GHz ISM utilizada en Wi-Fi?',
+                    opciones: [
+                        'Baja congestión y alcance limitado',
+                        'Alta congestión pero buen alcance y penetración',
+                        'Uso exclusivo para comunicaciones militares',
+                        'No se utiliza para Wi-Fi, solo Bluetooth'
+                    ],
+                    correcta: 1,
+                    explicacion: '2.4 GHz es una banda ISM sin licencia, muy utilizada (Wi-Fi, Bluetooth, Zigbee), lo que genera alta congestión, pero ofrece buen alcance y penetración en interiores.'
+                }, {
+                    enunciado: '¿Qué tecnología permite alimentar APs (Access Points) mediante el mismo cable UTP de datos hasta 100 metros?',
+                    opciones: [
+                        'PoE (Power over Ethernet)',
+                        'USB Power Delivery',
+                        'Baterías locales recargables',
+                        'Paneles solares integrados'
+                    ],
+                    correcta: 0,
+                    explicacion: 'PoE (IEEE 802.3af/at/bt) permite llevar energía y datos por el mismo cable UTP, simplificando la instalación de APs compactos con antenas PIFA internas y MIMO 2x2/3x3, sin fuentes locales.'
+                }]
+            }, {
+                titulo: 'Posta 3: Banda 5 GHz - 6 GHz (Alta Capacidad & FWA)',
+                descripcion: 'Coordinación automática de frecuencia (AFC) y FWA en bandas de 5-6 GHz.',
+                preguntas: [{
+                    enunciado: '¿Qué tecnología coordina automáticamente frecuencias en la banda de 6 GHz para evitar interferencias, utilizando información GNSS?',
+                    opciones: [
+                        'AFC (Automatic Frequency Coordination)',
+                        'DFS (Dynamic Frequency Selection)',
+                        'TPC (Transmit Power Control)',
+                        'CSMA/CA (Carrier Sense Multiple Access)'
+                    ],
+                    correcta: 0,
+                    explicacion: 'La AFC (Coordinación Automática de Frecuencia) usa datos de ubicación GNSS para asignar frecuencias sin interferir con servicios incumbentes. Ejemplos: Tarana G1 y Cambium ePMP 4600.'
+                }, {
+                    enunciado: '¿Qué banda se destina a alta capacidad y acceso fijo inalámbrico (FWA) en el rango de 5-6 GHz?',
+                    opciones: [
+                        '2.4 GHz (Wi-Fi tradicional)',
+                        '5 GHz y 6 GHz (Wi-Fi 6E/7 y FWA)',
+                        '60 GHz (WiGig)',
+                        '900 MHz (IoT)'
+                    ],
+                    correcta: 1,
+                    explicacion: 'La banda de 5-6 GHz ofrece mayor ancho de banda y menor congestión, ideal para FWA y Wi-Fi de alta capacidad. La AFC habilita el uso de 6 GHz sin interferencias.'
+                }]
+            }, {
+                titulo: 'Posta 4: Celular Sub-6 GHz vs mmWave (FR2)',
+                descripcion: 'Arquitectura celular: BBU, RRU, Massive MIMO y módulos AiP.',
+                preguntas: [{
+                    enunciado: '¿Cuál es el rango de frecuencias de mmWave (FR2) definido por 3GPP?',
+                    opciones: [
+                        '24.25 - 52.6 GHz',
+                        '1 - 6 GHz (Sub-6 GHz)',
+                        '6 - 24 GHz (banda intermedia)',
+                        '100 - 200 GHz (THz)'
+                    ],
+                    correcta: 0,
+                    explicacion: 'FR2 (mmWave) abarca de 24.25 a 52.6 GHz, con anchos de banda muy amplios pero alcance limitado, utilizado en celdas pequeñas y acceso fijo de alta capacidad.'
+                }, {
+                    enunciado: 'En la arquitectura celular, ¿qué componente se ubica en la cima de la torre y se conecta a la BBU mediante fibra CPRI/eCPRI?',
+                    opciones: [
+                        'BBU (Baseband Unit)',
+                        'RRU (Remote Radio Unit) con Massive MIMO 64T64R',
+                        'Core de red (EPC/5GC)',
+                        'Small Cell integrada'
+                    ],
+                    correcta: 1,
+                    explicacion: 'La RRU está en la cima, conectada a la BBU en tierra por fibra CPRI/eCPRI. En mmWave se usan módulos AiP (Antenna in Package, Qualcomm QTM) y Small Cells en mobiliario urbano.'
+                }]
+            }, {
+                titulo: 'Posta 5: Backhaul de Microondas',
+                descripcion: 'Banda E, enlaces PTP, antenas Cassegrain y flujo de llamada end-to-end.',
+                preguntas: [{
+                    enunciado: '¿Qué banda es típica para backhaul de microondas de alta capacidad, incluyendo enlaces PTP?',
+                    opciones: [
+                        'Banda E (6 GHz - 80 GHz)',
+                        '2.4 GHz (Wi-Fi)',
+                        '5 GHz (banda sin licencia)',
+                        '900 MHz (RFID)'
+                    ],
+                    correcta: 0,
+                    explicacion: 'La banda E ofrece frecuencias de 6 a 80 GHz para enlaces punto a punto de alta capacidad, con antenas Cassegrain de más de 40 dBi y alineamiento micrométrico. Fabricantes: Ceragon, Aviat Networks.'
+                }, {
+                    enunciado: '¿Cuál es el flujo end-to-end correcto de una llamada en una red celular con backhaul de microondas?',
+                    opciones: [
+                        'Usuario -> Small Cell/Sub-6 -> BBU -> Backhaul -> Core',
+                        'Usuario -> Core -> BBU -> Backhaul -> Small Cell',
+                        'Usuario -> Backhaul -> Small Cell -> Core -> BBU',
+                        'Usuario -> BBU -> Small Cell -> Backhaul -> Core'
+                    ],
+                    correcta: 0,
+                    explicacion: 'El flujo correcto es: Usuario → Small Cell/Sub-6 → BBU → Backhaul de microondas → Core. Así se completa la cadena de acceso, procesamiento y transporte.'
+                }]
+            }];
+
+            // ===================== ESTADO GLOBAL =====================
+            let postaActual = 0; // índice 0-4
+            let respuestasPorPosta = []; // array de arrays, cada uno con índices seleccionados (o null)
+            let puntajesPorPosta = []; // puntaje obtenido en cada posta (0,1,2)
+            let tiempoRestante = 180;
+            let intervalo = null;
+            let postaValidada = false;
+            let temporizadorActivo = false;
+
+            // ===================== ELEMENTOS DOM =====================
+            const pantallaInicio = document.getElementById('pantalla-inicio');
+            const pantallaSimulador = document.getElementById('pantalla-simulador');
+            const pantallaResumen = document.getElementById('pantalla-resumen');
+            const btnComenzar = document.getElementById('btn-comenzar');
+            const btnValidar = document.getElementById('btn-validar');
+            const btnReiniciar = document.getElementById('btn-reiniciar');
+            const tituloPosta = document.getElementById('titulo-posta');
+            const contenidoPosta = document.getElementById('contenido-posta');
+            const footerAcciones = document.getElementById('footer-acciones');
+            const timerValue = document.getElementById('timer-value');
+            const timerDisplay = document.getElementById('timer-display');
+            const progressBar = document.getElementById('progress-bar');
+            const puntajeTotalSpan = document.getElementById('puntaje-total');
+            const porcentajeTotalSpan = document.getElementById('porcentaje-total');
+            const desgloseDiv = document.getElementById('desglose-posta');
+
+            // ===================== FUNCIONES AUXILIARES =====================
+            function formatearTiempo(segundos) {
+                const mins = Math.floor(segundos / 60);
+                const segs = segundos % 60;
+                return `${String(mins).padStart(2, '0')}:${String(segs).padStart(2, '0')}`;
+            }
+
+            function mostrarPantalla(pantalla) {
+                [pantallaInicio, pantallaSimulador, pantallaResumen].forEach(p => p.classList.add('oculto'));
+                pantalla.classList.remove('oculto');
+            }
+
+            function actualizarProgreso() {
+                const progreso = ((postaActual) / POSTAS.length) * 100;
+                progressBar.style.width = `${progreso}%`;
+            }
+
+            function actualizarTituloPosta() {
+                tituloPosta.textContent = POSTAS[postaActual].titulo;
+            }
+
+            function detenerTemporizador() {
+                if (intervalo) {
+                    clearInterval(intervalo);
+                    intervalo = null;
+                }
+                temporizadorActivo = false;
+                timerDisplay.classList.remove('timer-warning', 'timer-danger');
+            }
+
+            function iniciarTemporizador() {
+                detenerTemporizador(); // limpia cualquier intervalo previo
+                tiempoRestante = 180;
+                timerValue.textContent = formatearTiempo(tiempoRestante);
+                timerDisplay.classList.remove('timer-warning', 'timer-danger');
+                temporizadorActivo = true;
+                intervalo = setInterval(() => {
+                    tiempoRestante--;
+                    timerValue.textContent = formatearTiempo(tiempoRestante);
+                    if (tiempoRestante <= 30 && tiempoRestante > 10) {
+                        timerDisplay.classList.add('timer-warning');
+                        timerDisplay.classList.remove('timer-danger');
+                    } else if (tiempoRestante <= 10) {
+                        timerDisplay.classList.remove('timer-warning');
+                        timerDisplay.classList.add('timer-danger');
+                    }
+                    if (tiempoRestante <= 0) {
+                        detenerTemporizador();
+                        validarPosta(true); // autovalidación por tiempo agotado
+                    }
+                }, 1000);
+            }
+
+            function reiniciarEstado() {
+                postaActual = 0;
+                respuestasPorPosta = [];
+                puntajesPorPosta = [];
+                tiempoRestante = 180;
+                postaValidada = false;
+                detenerTemporizador();
+                // Inicializar arrays
+                for (let i = 0; i < POSTAS.length; i++) {
+                    respuestasPorPosta.push(new Array(POSTAS[i].preguntas.length).fill(null));
+                    puntajesPorPosta.push(0);
+                }
+                actualizarProgreso();
+            }
+
+            // ===================== RENDERIZADO DE PREGUNTAS =====================
+            function renderizarPreguntas() {
+                const posta = POSTAS[postaActual];
+                let html = '';
+                html += `<div style="margin-bottom: 1rem; color: var(--text-secondary); font-size: 0.95rem;">${posta.descripcion}</div>`;
+                posta.preguntas.forEach((pregunta, idx) => {
+                    html += `<div class="pregunta" data-pregunta-index="${idx}">`;
+                    html += `<div class="pregunta-enunciado">${idx + 1}. ${pregunta.enunciado}</div>`;
+                    html += `<div class="opciones">`;
+                    pregunta.opciones.forEach((opcion, optIdx) => {
+                        const checked = (respuestasPorPosta[postaActual][idx] === optIdx) ? 'checked' : '';
+                        html += `
+                            <label class="opcion" data-pregunta="${idx}" data-opcion="${optIdx}">
+                                <input type="radio" name="pregunta-${idx}" value="${optIdx}" ${checked}>
+                                <span class="opcion-texto">${opcion}</span>
+                            </label>
+                        `;
+                    });
+                    html += `</div>`;
+                    html += `</div>`;
+                });
+                contenidoPosta.innerHTML = html;
+                // Agregar listeners a las opciones para actualizar respuestasPorPosta
+                document.querySelectorAll('.opcion').forEach(label => {
+                    label.addEventListener('click', function(e) {
+                        if (postaValidada) return; // sellado
+                        const preguntaIdx = parseInt(this.dataset.pregunta);
+                        const opcionIdx = parseInt(this.dataset.opcion);
+                        respuestasPorPosta[postaActual][preguntaIdx] = opcionIdx;
+                        // Actualizar visual de selección
+                        document.querySelectorAll(`input[name="pregunta-${preguntaIdx}"]`).forEach(
+                            radio => {
+                                if (parseInt(radio.value) === opcionIdx) {
+                                    radio.checked = true;
+                                }
+                            });
+                    });
+                });
+                // Actualizar botón validar
+                btnValidar.style.display = 'block';
+                btnValidar.disabled = false;
+            }
+
+            // ===================== VALIDACIÓN DE POSTA =====================
+            function validarPosta(esAutomatico = false) {
+                if (postaValidada) return;
+                postaValidada = true;
+                detenerTemporizador();
+
+                const posta = POSTAS[postaActual];
+                const respuestas = respuestasPorPosta[postaActual];
+                let puntajePosta = 0;
+                let htmlRetro = '';
+
+                // Calcular puntaje y generar retroalimentación
+                posta.preguntas.forEach((pregunta, idx) => {
+                    const respuestaUsuario = respuestas[idx];
+                    const esCorrecta = (respuestaUsuario === pregunta.correcta);
+                    if (esCorrecta) puntajePosta++;
+
+                    const claseRetro = esCorrecta ? 'correcta' : 'incorrecta';
+                    const icono = esCorrecta ? '✅' : '❌';
+                    const textoRespuesta = (respuestaUsuario !== null && respuestaUsuario !==
+                        undefined) ?
+                        pregunta.opciones[respuestaUsuario] :
+                        'Sin respuesta (tiempo agotado)';
+
+                    htmlRetro += `
+                        <div class="retro-item ${claseRetro}">
+                            <div class="retro-header">
+                                <span>${icono} Pregunta ${idx + 1}: ${esCorrecta ? 'Correcta' : 'Incorrecta'}</span>
+                            </div>
+                            <div style="margin-bottom: 0.4rem;"><strong>Tu respuesta:</strong> ${textoRespuesta}</div>
+                            <div style="margin-bottom: 0.4rem;"><strong>Respuesta correcta:</strong> ${pregunta.opciones[pregunta.correcta]}</div>
+                            <div class="retro-explicacion">💡 ${pregunta.explicacion}</div>
+                        </div>
+                    `;
+                });
+
+                // Guardar puntaje
+                puntajesPorPosta[postaActual] = puntajePosta;
+
+                // Mostrar retroalimentación
+                let htmlFinal = `
+                    <div class="score-posta">
+                        Puntaje de la posta: ${puntajePosta} / ${posta.preguntas.length}
+                    </div>
+                    ${htmlRetro}
+                `;
+                contenidoPosta.innerHTML = htmlFinal;
+
+                // Cambiar botón
+                if (postaActual < POSTAS.length - 1) {
+                    btnValidar.textContent = '➡️ Siguiente Posta';
+                    btnValidar.className = 'btn';
+                    btnValidar.onclick = avanzarPosta;
+                } else {
+                    btnValidar.textContent = '🏁 Ver Resumen Final';
+                    btnValidar.className = 'btn btn-secondary';
+                    btnValidar.onclick = mostrarResumen;
+                }
+                btnValidar.style.display = 'block';
+                btnValidar.disabled = false;
+
+                // Actualizar progreso (postas completadas)
+                const progreso = ((postaActual + 1) / POSTAS.length) * 100;
+                progressBar.style.width = `${progreso}%`;
+            }
+
+            function avanzarPosta() {
+                if (postaActual < POSTAS.length - 1) {
+                    postaActual++;
+                    postaValidada = false;
+                    actualizarTituloPosta();
+                    actualizarProgreso();
+                    renderizarPreguntas();
+                    btnValidar.textContent = '✅ Validar Posta';
+                    btnValidar.className = 'btn btn-success';
+                    btnValidar.onclick = () => validarPosta(false);
+                    btnValidar.disabled = false;
+                    iniciarTemporizador();
+                }
+            }
+
+            function mostrarResumen() {
+                detenerTemporizador();
+                mostrarPantalla(pantallaResumen);
+                const puntajeTotal = puntajesPorPosta.reduce((a, b) => a + b, 0);
+                const totalPreguntas = POSTAS.reduce((acc, posta) => acc + posta.preguntas.length, 0);
+                const porcentaje = Math.round((puntajeTotal / totalPreguntas) * 100);
+
+                puntajeTotalSpan.textContent = `${puntajeTotal}/${totalPreguntas}`;
+                porcentajeTotalSpan.textContent = `${porcentaje}% de logro`;
+
+                let htmlDesglose = '';
+                POSTAS.forEach((posta, idx) => {
+                    htmlDesglose += `
+                        <div class="desglose-item">
+                            <span class="desglose-nombre">${posta.titulo}</span>
+                            <span class="desglose-puntaje">${puntajesPorPosta[idx]} / ${posta.preguntas.length}</span>
+                        </div>
+                    `;
+                });
+                desgloseDiv.innerHTML = htmlDesglose;
+            }
+
+            // ===================== INICIALIZACIÓN Y EVENTOS =====================
+            function iniciarSimulacion() {
+                reiniciarEstado();
+                postaActual = 0;
+                postaValidada = false;
+                mostrarPantalla(pantallaSimulador);
+                actualizarTituloPosta();
+                actualizarProgreso();
+                renderizarPreguntas();
+                btnValidar.textContent = '✅ Validar Posta';
+                btnValidar.className = 'btn btn-success';
+                btnValidar.onclick = () => validarPosta(false);
+                btnValidar.disabled = false;
+                btnValidar.style.display = 'block';
+                iniciarTemporizador();
+            }
+
+            function reiniciarPractica() {
+                detenerTemporizador();
+                reiniciarEstado();
+                mostrarPantalla(pantallaInicio);
+                btnComenzar.focus();
+            }
+
+            // Eventos
+            btnComenzar.addEventListener('click', iniciarSimulacion);
+            btnReiniciar.addEventListener('click', reiniciarPractica);
+
+            // Inicializar estado (aunque no se muestra hasta comenzar)
+            reiniciarEstado();
+            mostrarPantalla(pantallaInicio);
+        })();
+    </script>
+</body>
+</html>
